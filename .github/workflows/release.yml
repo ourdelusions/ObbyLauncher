@@ -30,11 +30,14 @@ jobs:
       - name: Load signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::KEYSTORE_BASE64 secret is missing. Add the signing secrets in repo Settings > Secrets and variables > Actions."
-            exit 1
-          fi
+          missing=0
+          for n in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS; do
+            if [ -z "${!n}" ]; then echo "::error::Secret $n is missing or empty"; missing=1; else echo "Secret $n is set (${#n} name chars, value hidden)"; fi
+          done
+          [ "$missing" -eq 0 ] || { echo "::error::Add the missing secrets as *Repository secrets* in Settings > Secrets and variables > Actions."; exit 1; }
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
